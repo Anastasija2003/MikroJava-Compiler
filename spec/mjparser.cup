@@ -1,0 +1,351 @@
+package rs.ac.bg.etf.pp1;
+
+import java_cup.runtime.*;
+import org.apache.log4j.*;
+import rs.ac.bg.etf.pp1.ast.*;
+
+parser code {:
+	
+	boolean  errorDetected;
+	Logger log = Logger.getLogger(getClass());
+   
+   
+    // slede redefinisani metodi za prijavu gresaka radi izmene teksta poruke
+     
+    public void report_fatal_error(String message, Object info) throws java.lang.Exception {
+      done_parsing();
+      report_error(message, info);
+    }
+  
+    public void syntax_error(Symbol cur_token) {
+        report_error("\nSintaksna greska", cur_token);
+    }
+  
+    public void unrecovered_syntax_error(Symbol cur_token) throws java.lang.Exception {
+        report_fatal_error("Fatalna greska, parsiranje se ne moze nastaviti", cur_token);
+    }
+
+    public void report_error(String message, Object info) {
+    	errorDetected = true;
+    	StringBuilder msg = new StringBuilder(message); 
+    	if (info instanceof Symbol)
+            msg.append (" na liniji ").append(((Symbol)info).left);
+        log.error(msg.toString());
+    }
+
+
+:}
+
+init with {:
+	errorDetected = false;
+:}
+
+scan with {:
+	Symbol s = this.getScanner().next_token();
+	if (s != null && s.value != null) 
+		log.info(s.toString() + " " + s.value.toString());
+	return s;
+:}
+
+terminal PROG, LEFT_CURLY_BRACKET, RIGHT_CURLY_BRACKET, CONST, ASSIGN, SEMI, COMMA, LEFT_SQUARE_BRACKET, RIGHT_SQUARE_BRACKET, ENUM, CLASS, EXTENDS, ABSTRACT;
+terminal LEFT_ROUND_BRACKET, RIGHT_ROUND_BRACKET, VOID, IF, BREAK, CONTINUE, RETURN, READ, PRINT, SWITCH, FOR, ELSE, CASE, COLON, INC, DEC, OR, AND, MINUS, QMARK;
+terminal NEW, PINT, LENGTH, EQUAL, GREATER, NOT_EQUAL, GREATER_EQUAL, LESS, LESS_EQUAL, PLUS, MUL, DIV, MOD, DEFAULT, SUPER, WHILE, FINAL;
+terminal String IDENT;
+terminal Integer NUMBER, BOOL;
+terminal Character CHARACTER;
+
+nonterminal Program, ConstVarClassEnumAbsClassDeclList, MethodDeclList, ConstDeclList, VarDeclList, EnumDeclList, ClassDecl, AbstractClassDecl, Type;
+nonterminal	ConstDecl, ConstDeclMore, NumCharBoolConst, VarDecl, VarDeclMore, EnumDecl, EnumDeclMore, ExtendsList, AttributeList, ClassMethods;
+nonterminal	AbstractClassMethods, AbstractClassMethodDeclList, AbstractMethodDecl, FormParsList, StatementList, FormPars, FormParsDecl, FormParsDeclMore;
+nonterminal	Statement, PrintParam, DesignatorStatement, DesignatorStatementOptional, ActPars, ActParsMore;
+nonterminal	CaseList, CaseDecl, Relop, Sign, Addop, Mulop, DefaultOptional, DefaultStart, FinalMarker, FinalVarDeclList;
+nonterminal ProgramName, EnumName, FormParsArrayName, ForEachSep, ForEachBody, WhileCondStart;
+nonterminal SuperClassName, AbstractMethodRetName, SwitchStart, ActParsBegin, CaseLabel;
+nonterminal IfMarker, OrMarker, ConditionStart, ElseMarker, ForCondStart, ForCondEnd, ForUpdateStart, ForUpdateEnd, StartExprOne, StartExprTwo, CaseBodyStart;
+nonterminal rs.etf.pp1.symboltable.concepts.Struct CondFact, CondTerm, Condition, ConditionOptional, Expr, SignedFactor, Factor, Term, TermMore, Aexpr;
+nonterminal rs.etf.pp1.symboltable.concepts.Struct ExprOptional, ActPar;
+nonterminal rs.etf.pp1.symboltable.concepts.Obj Designator, DesignatorName, MethodDecl, MethodRetName;
+nonterminal rs.etf.pp1.symboltable.concepts.Obj ClassName, AbstractClassName; 
+precedence left ELSE;
+
+Program ::= (Program) PROG ProgramName ConstVarClassEnumAbsClassDeclList LEFT_CURLY_BRACKET MethodDeclList RIGHT_CURLY_BRACKET;
+
+ProgramName ::= (ProgramName) IDENT;
+
+ConstVarClassEnumAbsClassDeclList ::= (ConstVarClassEnumAbsClassDeclList_const) ConstVarClassEnumAbsClassDeclList ConstDeclList
+										| (ConstVarClassEnumAbsClassDeclList_var) ConstVarClassEnumAbsClassDeclList VarDeclList
+										| (ConstVarClassEnumAbsClassDeclList_final) ConstVarClassEnumAbsClassDeclList FinalVarDeclList
+										| (ConstVarClassEnumAbsClassDeclList_enum) ConstVarClassEnumAbsClassDeclList EnumDeclList
+										| (ConstVarClassEnumAbsClassDeclList_class) ConstVarClassEnumAbsClassDeclList ClassDecl
+										| (ConstVarClassEnumAbsClassDeclList_abs) ConstVarClassEnumAbsClassDeclList AbstractClassDecl
+										| (ConstVarClassEnumAbsClassDeclList_e) /*epsilon*/
+										;
+
+MethodDeclList ::= (MethodDeclList_method) MethodDeclList MethodDecl
+					| (MethodDeclList_e) /*epsilon*/
+					;
+					
+ConstDeclList ::= (ConstDeclList) CONST Type ConstDecl ConstDeclMore SEMI;
+
+ConstDecl ::= (ConstDecl) IDENT ASSIGN NumCharBoolConst;
+
+ConstDeclMore ::= (ConstDeclMore_comma) COMMA ConstDecl ConstDeclMore
+					| (ConstDeclMore_e) /*epsilon*/
+					;
+					
+NumCharBoolConst ::= (NumCharBoolConst_num) NUMBER
+						| (NumCharBoolConst_char) CHARACTER
+						| (NumCharBoolConst_bool) BOOL
+						;
+
+VarDeclList ::= (VarDeclList) Type VarDecl VarDeclMore SEMI;
+
+FinalVarDeclList ::= (FinalVarDeclList) FINAL FinalMarker Type VarDecl VarDeclMore SEMI;
+
+FinalMarker ::= (FinalMarker) /*epsilon*/;
+
+VarDecl ::= (VarDecl_array) IDENT LEFT_SQUARE_BRACKET RIGHT_SQUARE_BRACKET
+			| (VarDecl_notarray) IDENT
+			;
+
+VarDeclMore ::= (VarDeclMore_comma) COMMA VarDecl VarDeclMore
+				| (VarDeclMore_e) /*epsilon*/
+				;
+
+EnumDeclList ::= (EnumDeclList) ENUM EnumName LEFT_CURLY_BRACKET EnumDecl EnumDeclMore RIGHT_CURLY_BRACKET;
+
+EnumName ::= (EnumName) IDENT;
+
+EnumDecl ::= (EnumDecl_noValue) IDENT
+			| (EnumDecl_value) IDENT ASSIGN NUMBER;
+
+EnumDeclMore ::= (EnumDeclMore_comma) COMMA EnumDecl EnumDeclMore
+					| (EnumDeclMore_e) /*epsilon*/
+					;
+					
+ClassDecl ::= (ClassDecl) CLASS ClassName ExtendsList LEFT_CURLY_BRACKET AttributeList ClassMethods RIGHT_CURLY_BRACKET;
+
+ClassName ::= (ClassName) IDENT;
+
+ExtendsList ::= (ExtendsList_extends) EXTENDS SuperClassName
+				| (ExtendsList_e) /*epsilon*/
+				;
+
+SuperClassName ::= (SuperClassName) Type;
+
+AttributeList ::= (AttributeList_var) VarDeclList AttributeList
+				|(AttributeList_final) FinalVarDeclList AttributeList
+				| (AttributeList_e) /*epsilon*/
+				;
+
+ClassMethods ::= (ClassMethods_brackets) LEFT_CURLY_BRACKET MethodDeclList RIGHT_CURLY_BRACKET
+				| (ClassMethods_e) /*epsilon*/
+				;
+
+AbstractClassDecl ::= (AbstractClassDecl) ABSTRACT CLASS AbstractClassName ExtendsList LEFT_CURLY_BRACKET AttributeList AbstractClassMethods RIGHT_CURLY_BRACKET;
+
+AbstractClassName ::= (AbstractClassName) IDENT;
+
+AbstractClassMethods ::= (AbstractClassMethods_brackets) LEFT_CURLY_BRACKET AbstractClassMethodDeclList RIGHT_CURLY_BRACKET
+						| (AbstractClassMethods_e) /*epsilon*/
+						;
+						
+AbstractClassMethodDeclList ::= (AbstractClassMethodDeclList_method)  AbstractClassMethodDeclList MethodDecl
+								|  (AbstractClassMethodDeclList_abstract) AbstractClassMethodDeclList AbstractMethodDecl SEMI
+								|  (AbstractClassMethodDeclList_e) /*epsilon*/
+								;
+								
+AbstractMethodDecl ::= (AbstractMethodDecl) ABSTRACT AbstractMethodRetName LEFT_ROUND_BRACKET FormParsList RIGHT_ROUND_BRACKET;
+
+MethodDecl ::= (MethodDecl) MethodRetName LEFT_ROUND_BRACKET FormParsList RIGHT_ROUND_BRACKET AttributeList LEFT_CURLY_BRACKET StatementList RIGHT_CURLY_BRACKET;
+
+MethodRetName ::= (MethodRetName_void) VOID IDENT
+					| (MethodRetName_type) Type IDENT
+					;
+
+AbstractMethodRetName ::= (AbstractMethodRetName_void) VOID IDENT
+							| (AbstractMethodRetName_type) Type IDENT
+							;
+
+FormParsList ::= (FormParsList_form) FormPars
+				| (FormParsList_e) /*epsilon*/
+				;
+				
+FormPars ::= (FormPars) FormParsDecl FormParsDeclMore;
+
+FormParsDecl ::= (FormParsDecl_array) Type IDENT LEFT_SQUARE_BRACKET RIGHT_SQUARE_BRACKET
+				| (FormParsDecl_notarray) Type IDENT
+				;
+				
+FormParsDeclMore ::= (FormParsDeclMore_comma) COMMA FormParsDecl FormParsDeclMore
+						| (FormParsDeclMore_e) /*epsilon*/
+						;
+
+Type ::= (Type) IDENT;
+
+StatementList ::= (StatementList_st) StatementList Statement
+					| (StatementList_e) /*epsilon*/
+					;
+
+Statement ::= (Statement_designator) DesignatorStatement SEMI
+				| (Statement_if) IF LEFT_ROUND_BRACKET ConditionStart Condition RIGHT_ROUND_BRACKET IfMarker Statement
+				| (Statement_else) IF LEFT_ROUND_BRACKET ConditionStart Condition RIGHT_ROUND_BRACKET IfMarker Statement ELSE ElseMarker Statement
+				| (Statement_break) BREAK SEMI
+				| (Statement_continue) CONTINUE SEMI
+				| (Statement_return) RETURN ExprOptional SEMI
+				| (Statement_read) READ LEFT_ROUND_BRACKET Designator RIGHT_ROUND_BRACKET SEMI
+				| (Statement_print) PRINT LEFT_ROUND_BRACKET Expr PrintParam RIGHT_ROUND_BRACKET SEMI
+				| (Statement_switch) SwitchStart SWITCH LEFT_ROUND_BRACKET Expr RIGHT_ROUND_BRACKET LEFT_CURLY_BRACKET CaseList DefaultOptional RIGHT_CURLY_BRACKET
+				| (Statement_for) FOR LEFT_ROUND_BRACKET DesignatorStatementOptional SEMI ForCondStart ConditionOptional ForCondEnd SEMI ForUpdateStart DesignatorStatementOptional ForUpdateEnd RIGHT_ROUND_BRACKET Statement
+				| (Statement_statement) LEFT_CURLY_BRACKET StatementList RIGHT_CURLY_BRACKET
+				| (Statement_foreach) FOR LEFT_ROUND_BRACKET Designator ForEachSep COLON Designator ForEachBody RIGHT_ROUND_BRACKET Statement
+				| (Statement_while) WHILE LEFT_ROUND_BRACKET WhileCondStart ConditionStart Condition RIGHT_ROUND_BRACKET IfMarker Statement
+				;
+
+WhileCondStart ::= (WhileCondStart) /*epsilon*/;
+
+SwitchStart ::= (SwitchStart) /*epsilon*/;
+
+ConditionStart ::= (ConditionStart) /*epsilon*/;
+
+IfMarker ::= (IfMarker) /*epsilon*/;
+
+ElseMarker ::= (ElseMarker) /*epsilon*/;
+
+ForCondStart ::= (ForCondStart) /*epsilon*/;
+
+ForCondEnd ::= (ForCondEnd) /*epsilon*/;
+
+ForUpdateStart ::= (ForUpdateStart) /*epsilon*/;
+
+ForUpdateEnd ::= (ForUpdateEnd) /*epsilon*/;
+
+ForEachSep ::= (ForEachSep) /*epsilon*/;
+
+ForEachBody ::= (ForEachBody) /*epsilon*/;
+
+ExprOptional ::= (ExprOptional_expr) Expr
+				| (ExprOptional_e) /*epsilon*/
+				;
+
+PrintParam ::= (PrintParam_comma) COMMA NUMBER
+				| (PrintParam_e) /*epsilon*/
+				;
+
+DefaultOptional ::= (DefaultOptional_branch) DefaultStart DEFAULT COLON StatementList
+					| (DefaultOptional_e) /*epsilon*/
+					;
+
+DefaultStart ::= (DefaultStart) /*epsilon*/;
+
+CaseList ::= (CaseList_case) CaseList CaseDecl
+			| (CaseList_e) /*epsilon*/
+			;
+
+CaseDecl ::= (CaseDecl) CASE CaseLabel COLON StatementList;
+
+CaseLabel ::= (CaseLabel) NUMBER;
+
+CaseBodyStart ::= (CaseBodyStart) /*epsilon*/;
+
+DesignatorStatementOptional ::= (DesignatorStatementOptional_desstmt) DesignatorStatement
+								| (DesignatorStatementOptional_e) /*epsilon*/
+								;
+
+ConditionOptional ::= (ConditionOptional_cond) Condition
+						| (ConditionOptional_e) /*epsilon*/
+						;
+
+DesignatorStatement ::= (DesignatorStatement_assign) Designator ASSIGN Expr
+							| (DesignatorStatement_act) Designator LEFT_ROUND_BRACKET ActPars RIGHT_ROUND_BRACKET
+							| (DesignatorStatement_brackets) Designator LEFT_ROUND_BRACKET RIGHT_ROUND_BRACKET
+							| (DesignatorStatement_inc) Designator INC
+							| (DesignatorStatement_dec) Designator DEC
+							;
+
+ActPars ::= (ActPars) ActParsBegin ActPar ActParsMore;
+
+ActParsBegin ::= (ActParsBegin)/*epsilon*/;
+
+ActParsMore ::= (ActParsMore_comma) COMMA ActPar ActParsMore
+				| (ActParsMore_e) /*epsilon*/
+				;
+
+ActPar ::= (ActPar) Expr;
+
+Condition ::= (Condition_or) Condition OrMarker CondTerm
+				|(Condition_single) CondTerm
+				;
+
+OrMarker ::= (OrMarker) OR;
+
+CondTerm ::= (CondTerm_and) CondTerm AND CondFact
+				| (CondTerm_single) CondFact
+				;
+
+CondFact ::= (CondFact_relop) Aexpr Relop Aexpr
+			|
+			(CondFact_expr) Aexpr
+			;
+
+Expr ::= (Expr_op) Aexpr
+			|(Expr_cond) Condition QMARK StartExprOne Expr COLON StartExprTwo Expr
+			;
+
+StartExprOne ::= (StartExprOne) /*epsilon*/;
+
+StartExprTwo ::= (StartExprTwo) /*epsilon*/;
+
+TermMore ::= (TermMore_op) TermMore Addop Term
+				|(TermMore_e) /*epsilon*/
+				;
+
+Aexpr ::= (Aexpr) Term TermMore;
+
+Sign ::= (Sign_neg) MINUS
+			| (Sign_pos) /*epsilon*/
+			;
+
+Term ::= (Term_op) Term Mulop SignedFactor
+		| (Term_single) SignedFactor
+		;
+		
+SignedFactor ::= (SignedFactor) Sign Factor;
+
+Factor ::= (Factor_d) Designator
+			| (Factor_brackets) Designator LEFT_ROUND_BRACKET RIGHT_ROUND_BRACKET
+			| (Factor_act) Designator LEFT_ROUND_BRACKET ActPars RIGHT_ROUND_BRACKET
+			| (Factor_num) NUMBER
+			| (Factor_char) CHARACTER
+			| (Factor_bool) BOOL
+			| (Factor_new) NEW Type
+			| (Factor_newexpr) NEW Type LEFT_SQUARE_BRACKET Expr RIGHT_SQUARE_BRACKET
+			| (Factor_expr) LEFT_ROUND_BRACKET Expr RIGHT_ROUND_BRACKET
+			| (Factor_unary_arr) MUL Designator
+			;
+
+Designator ::= (Designator_name) DesignatorName
+             | (Designator_ident) Designator PINT IDENT
+             | (Designator_length) Designator PINT LENGTH
+             | (Designator_array) Designator LEFT_SQUARE_BRACKET Expr RIGHT_SQUARE_BRACKET
+             | (Designator_super) SUPER PINT IDENT
+             ;
+
+DesignatorName ::= (DesignatorName) IDENT;
+						
+Relop ::= (Relop_eq) EQUAL
+			| (Relop_neq) NOT_EQUAL
+			| (Relop_gr) GREATER
+			| (Relop_greq) GREATER_EQUAL
+			| (Relop_ls) LESS
+			| (Relop_lseq) LESS_EQUAL
+			;
+
+Addop ::= (Addop_plus) PLUS
+			| (Addop_minus) MINUS
+			;
+
+Mulop ::= (Mulop_mul) MUL
+			| (Mulop_div) DIV
+			| (Mulop_mod) MOD
+			;

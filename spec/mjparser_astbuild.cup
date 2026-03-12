@@ -1,0 +1,408 @@
+package rs.ac.bg.etf.pp1;
+
+import java_cup.runtime.*;
+import org.apache.log4j.*;
+import rs.ac.bg.etf.pp1.ast.*;
+
+parser code {:
+	
+	boolean  errorDetected;
+	Logger log = Logger.getLogger(getClass());
+   
+   
+    // slede redefinisani metodi za prijavu gresaka radi izmene teksta poruke
+     
+    public void report_fatal_error(String message, Object info) throws java.lang.Exception {
+      done_parsing();
+      report_error(message, info);
+    }
+  
+    public void syntax_error(Symbol cur_token) {
+        report_error("\nSintaksna greska", cur_token);
+    }
+  
+    public void unrecovered_syntax_error(Symbol cur_token) throws java.lang.Exception {
+        report_fatal_error("Fatalna greska, parsiranje se ne moze nastaviti", cur_token);
+    }
+
+    public void report_error(String message, Object info) {
+    	errorDetected = true;
+    	StringBuilder msg = new StringBuilder(message); 
+    	if (info instanceof Symbol)
+            msg.append (" na liniji ").append(((Symbol)info).left);
+        log.error(msg.toString());
+    }
+
+
+:}
+
+init with {:
+	errorDetected = false;
+:}
+
+scan with {:
+	Symbol s = this.getScanner().next_token();
+	if (s != null && s.value != null) 
+		log.info(s.toString() + " " + s.value.toString());
+	return s;
+:}
+
+terminal PROG, LEFT_CURLY_BRACKET, RIGHT_CURLY_BRACKET, CONST, ASSIGN, SEMI, COMMA, LEFT_SQUARE_BRACKET, RIGHT_SQUARE_BRACKET, ENUM, CLASS, EXTENDS, ABSTRACT;
+terminal LEFT_ROUND_BRACKET, RIGHT_ROUND_BRACKET, VOID, IF, BREAK, CONTINUE, RETURN, READ, PRINT, SWITCH, FOR, ELSE, CASE, COLON, INC, DEC, OR, AND, MINUS, QMARK;
+terminal NEW, PINT, LENGTH, EQUAL, GREATER, NOT_EQUAL, GREATER_EQUAL, LESS, LESS_EQUAL, PLUS, MUL, DIV, MOD, DEFAULT, SUPER, WHILE, FINAL;
+terminal String IDENT;
+terminal Integer NUMBER, BOOL;
+terminal Character CHARACTER;
+
+nonterminal Program Program;
+nonterminal ConstVarClassEnumAbsClassDeclList ConstVarClassEnumAbsClassDeclList;
+nonterminal MethodDeclList MethodDeclList;
+nonterminal ConstDeclList ConstDeclList;
+nonterminal VarDeclList VarDeclList;
+nonterminal EnumDeclList EnumDeclList;
+nonterminal ClassDecl ClassDecl;
+nonterminal AbstractClassDecl AbstractClassDecl;
+nonterminal Type Type;
+nonterminal	ConstDecl ConstDecl;
+nonterminal ConstDeclMore ConstDeclMore;
+nonterminal NumCharBoolConst NumCharBoolConst;
+nonterminal VarDecl VarDecl;
+nonterminal VarDeclMore VarDeclMore;
+nonterminal EnumDecl EnumDecl;
+nonterminal EnumDeclMore EnumDeclMore;
+nonterminal ExtendsList ExtendsList;
+nonterminal AttributeList AttributeList;
+nonterminal ClassMethods ClassMethods;
+nonterminal	AbstractClassMethods AbstractClassMethods;
+nonterminal AbstractClassMethodDeclList AbstractClassMethodDeclList;
+nonterminal AbstractMethodDecl AbstractMethodDecl;
+nonterminal FormParsList FormParsList;
+nonterminal StatementList StatementList;
+nonterminal FormPars FormPars;
+nonterminal FormParsDecl FormParsDecl;
+nonterminal FormParsDeclMore FormParsDeclMore;
+nonterminal	Statement Statement;
+nonterminal PrintParam PrintParam;
+nonterminal DesignatorStatement DesignatorStatement;
+nonterminal DesignatorStatementOptional DesignatorStatementOptional;
+nonterminal ActPars ActPars;
+nonterminal ActParsMore ActParsMore;
+nonterminal	CaseList CaseList;
+nonterminal CaseDecl CaseDecl;
+nonterminal Relop Relop;
+nonterminal Sign Sign;
+nonterminal Addop Addop;
+nonterminal Mulop Mulop;
+nonterminal DefaultOptional DefaultOptional;
+nonterminal DefaultStart DefaultStart;
+nonterminal FinalMarker FinalMarker;
+nonterminal FinalVarDeclList FinalVarDeclList;
+nonterminal ProgramName ProgramName;
+nonterminal EnumName EnumName;
+nonterminal FormParsArrayName FormParsArrayName;
+nonterminal ForEachSep ForEachSep;
+nonterminal ForEachBody ForEachBody;
+nonterminal WhileCondStart WhileCondStart;
+nonterminal SuperClassName SuperClassName;
+nonterminal AbstractMethodRetName AbstractMethodRetName;
+nonterminal SwitchStart SwitchStart;
+nonterminal ActParsBegin ActParsBegin;
+nonterminal CaseLabel CaseLabel;
+nonterminal IfMarker IfMarker;
+nonterminal OrMarker OrMarker;
+nonterminal ConditionStart ConditionStart;
+nonterminal ElseMarker ElseMarker;
+nonterminal ForCondStart ForCondStart;
+nonterminal ForCondEnd ForCondEnd;
+nonterminal ForUpdateStart ForUpdateStart;
+nonterminal ForUpdateEnd ForUpdateEnd;
+nonterminal StartExprOne StartExprOne;
+nonterminal StartExprTwo StartExprTwo;
+nonterminal CaseBodyStart CaseBodyStart;
+nonterminal rs.etf.pp1.symboltable.concepts.Struct CondFact, CondTerm, Condition, ConditionOptional, Expr, SignedFactor, Factor, Term, TermMore, Aexpr;
+nonterminal rs.etf.pp1.symboltable.concepts.Struct ExprOptional, ActPar;
+nonterminal rs.etf.pp1.symboltable.concepts.Obj Designator, DesignatorName, MethodDecl, MethodRetName;
+nonterminal rs.etf.pp1.symboltable.concepts.Obj ClassName, AbstractClassName; 
+precedence left ELSE;
+
+Program ::= (Program) PROG ProgramName:P1 ConstVarClassEnumAbsClassDeclList:C2 LEFT_CURLY_BRACKET MethodDeclList:M3 RIGHT_CURLY_BRACKET {: RESULT=new Program(P1, C2, M3); RESULT.setLine(P1left); :};
+
+ProgramName ::= (ProgramName) IDENT:I1 {: RESULT=new ProgramName(I1); RESULT.setLine(I1left); :};
+
+ConstVarClassEnumAbsClassDeclList ::= (ConstVarClassEnumAbsClassDeclList_const) ConstVarClassEnumAbsClassDeclList:C1 ConstDeclList:C2 {: RESULT=new ConstVarClassEnumAbsClassDeclList_const(C1, C2); RESULT.setLine(C1left); :}
+										| (ConstVarClassEnumAbsClassDeclList_var) ConstVarClassEnumAbsClassDeclList:C1 VarDeclList:V2 {: RESULT=new ConstVarClassEnumAbsClassDeclList_var(C1, V2); RESULT.setLine(C1left); :}
+										| (ConstVarClassEnumAbsClassDeclList_final) ConstVarClassEnumAbsClassDeclList:C1 FinalVarDeclList:F2 {: RESULT=new ConstVarClassEnumAbsClassDeclList_final(C1, F2); RESULT.setLine(C1left); :}
+										| (ConstVarClassEnumAbsClassDeclList_enum) ConstVarClassEnumAbsClassDeclList:C1 EnumDeclList:E2 {: RESULT=new ConstVarClassEnumAbsClassDeclList_enum(C1, E2); RESULT.setLine(C1left); :}
+										| (ConstVarClassEnumAbsClassDeclList_class) ConstVarClassEnumAbsClassDeclList:C1 ClassDecl:C2 {: RESULT=new ConstVarClassEnumAbsClassDeclList_class(C1, C2); RESULT.setLine(C1left); :}
+										| (ConstVarClassEnumAbsClassDeclList_abs) ConstVarClassEnumAbsClassDeclList:C1 AbstractClassDecl:A2 {: RESULT=new ConstVarClassEnumAbsClassDeclList_abs(C1, A2); RESULT.setLine(C1left); :}
+										| (ConstVarClassEnumAbsClassDeclList_e) {: RESULT=new ConstVarClassEnumAbsClassDeclList_e(); :} /*epsilon*/
+										;
+
+MethodDeclList ::= (MethodDeclList_method) MethodDeclList:M1 MethodDecl:M2 {: RESULT=new MethodDeclList_method(M1, M2); RESULT.setLine(M1left); :}
+					| (MethodDeclList_e) {: RESULT=new MethodDeclList_e(); :} /*epsilon*/
+					;
+					
+ConstDeclList ::= (ConstDeclList) CONST Type:T1 ConstDecl:C2 ConstDeclMore:C3 SEMI {: RESULT=new ConstDeclList(T1, C2, C3); RESULT.setLine(T1left); :};
+
+ConstDecl ::= (ConstDecl) IDENT:I1 ASSIGN NumCharBoolConst:N2 {: RESULT=new ConstDecl(I1, N2); RESULT.setLine(I1left); :};
+
+ConstDeclMore ::= (ConstDeclMore_comma) COMMA ConstDecl:C1 ConstDeclMore:C2 {: RESULT=new ConstDeclMore_comma(C1, C2); RESULT.setLine(C1left); :}
+					| (ConstDeclMore_e) {: RESULT=new ConstDeclMore_e(); :} /*epsilon*/
+					;
+					
+NumCharBoolConst ::= (NumCharBoolConst_num) NUMBER:N1 {: RESULT=new NumCharBoolConst_num(N1); RESULT.setLine(N1left); :}
+						| (NumCharBoolConst_char) CHARACTER:C1 {: RESULT=new NumCharBoolConst_char(C1); RESULT.setLine(C1left); :}
+						| (NumCharBoolConst_bool) BOOL:B1 {: RESULT=new NumCharBoolConst_bool(B1); RESULT.setLine(B1left); :}
+						;
+
+VarDeclList ::= (VarDeclList) Type:T1 VarDecl:V2 VarDeclMore:V3 SEMI {: RESULT=new VarDeclList(T1, V2, V3); RESULT.setLine(T1left); :};
+
+FinalVarDeclList ::= (FinalVarDeclList) FINAL FinalMarker:F1 Type:T2 VarDecl:V3 VarDeclMore:V4 SEMI {: RESULT=new FinalVarDeclList(F1, T2, V3, V4); RESULT.setLine(F1left); :};
+
+FinalMarker ::= (FinalMarker) {: RESULT=new FinalMarker(); :} /*epsilon*/;
+
+VarDecl ::= (VarDecl_array) IDENT:I1 LEFT_SQUARE_BRACKET RIGHT_SQUARE_BRACKET {: RESULT=new VarDecl_array(I1); RESULT.setLine(I1left); :}
+			| (VarDecl_notarray) IDENT:I1 {: RESULT=new VarDecl_notarray(I1); RESULT.setLine(I1left); :}
+			;
+
+VarDeclMore ::= (VarDeclMore_comma) COMMA VarDecl:V1 VarDeclMore:V2 {: RESULT=new VarDeclMore_comma(V1, V2); RESULT.setLine(V1left); :}
+				| (VarDeclMore_e) {: RESULT=new VarDeclMore_e(); :} /*epsilon*/
+				;
+
+EnumDeclList ::= (EnumDeclList) ENUM EnumName:E1 LEFT_CURLY_BRACKET EnumDecl:E2 EnumDeclMore:E3 RIGHT_CURLY_BRACKET {: RESULT=new EnumDeclList(E1, E2, E3); RESULT.setLine(E1left); :};
+
+EnumName ::= (EnumName) IDENT:I1 {: RESULT=new EnumName(I1); RESULT.setLine(I1left); :};
+
+EnumDecl ::= (EnumDecl_noValue) IDENT:I1 {: RESULT=new EnumDecl_noValue(I1); RESULT.setLine(I1left); :}
+			| (EnumDecl_value) IDENT:I1 ASSIGN NUMBER:N2 {: RESULT=new EnumDecl_value(I1, N2); RESULT.setLine(I1left); :};
+
+EnumDeclMore ::= (EnumDeclMore_comma) COMMA EnumDecl:E1 EnumDeclMore:E2 {: RESULT=new EnumDeclMore_comma(E1, E2); RESULT.setLine(E1left); :}
+					| (EnumDeclMore_e) {: RESULT=new EnumDeclMore_e(); :} /*epsilon*/
+					;
+					
+ClassDecl ::= (ClassDecl) CLASS ClassName:C1 ExtendsList:E2 LEFT_CURLY_BRACKET AttributeList:A3 ClassMethods:C4 RIGHT_CURLY_BRACKET {: RESULT=new ClassDecl(C1, E2, A3, C4); RESULT.setLine(C1left); :};
+
+ClassName ::= (ClassName) IDENT:I1 {: RESULT=new ClassName(I1); RESULT.setLine(I1left); :};
+
+ExtendsList ::= (ExtendsList_extends) EXTENDS SuperClassName:S1 {: RESULT=new ExtendsList_extends(S1); RESULT.setLine(S1left); :}
+				| (ExtendsList_e) {: RESULT=new ExtendsList_e(); :} /*epsilon*/
+				;
+
+SuperClassName ::= (SuperClassName) Type:T1 {: RESULT=new SuperClassName(T1); RESULT.setLine(T1left); :};
+
+AttributeList ::= (AttributeList_var) VarDeclList:V1 AttributeList:A2 {: RESULT=new AttributeList_var(V1, A2); RESULT.setLine(V1left); :}
+				|(AttributeList_final) FinalVarDeclList:F1 AttributeList:A2 {: RESULT=new AttributeList_final(F1, A2); RESULT.setLine(F1left); :}
+				| (AttributeList_e) {: RESULT=new AttributeList_e(); :} /*epsilon*/
+				;
+
+ClassMethods ::= (ClassMethods_brackets) LEFT_CURLY_BRACKET MethodDeclList:M1 RIGHT_CURLY_BRACKET {: RESULT=new ClassMethods_brackets(M1); RESULT.setLine(M1left); :}
+				| (ClassMethods_e) {: RESULT=new ClassMethods_e(); :} /*epsilon*/
+				;
+
+AbstractClassDecl ::= (AbstractClassDecl) ABSTRACT CLASS AbstractClassName:A1 ExtendsList:E2 LEFT_CURLY_BRACKET AttributeList:A3 AbstractClassMethods:A4 RIGHT_CURLY_BRACKET {: RESULT=new AbstractClassDecl(A1, E2, A3, A4); RESULT.setLine(A1left); :};
+
+AbstractClassName ::= (AbstractClassName) IDENT:I1 {: RESULT=new AbstractClassName(I1); RESULT.setLine(I1left); :};
+
+AbstractClassMethods ::= (AbstractClassMethods_brackets) LEFT_CURLY_BRACKET AbstractClassMethodDeclList:A1 RIGHT_CURLY_BRACKET {: RESULT=new AbstractClassMethods_brackets(A1); RESULT.setLine(A1left); :}
+						| (AbstractClassMethods_e) {: RESULT=new AbstractClassMethods_e(); :} /*epsilon*/
+						;
+						
+AbstractClassMethodDeclList ::= (AbstractClassMethodDeclList_method)  AbstractClassMethodDeclList:A1 MethodDecl:M2 {: RESULT=new AbstractClassMethodDeclList_method(A1, M2); RESULT.setLine(A1left); :}
+								|  (AbstractClassMethodDeclList_abstract) AbstractClassMethodDeclList:A1 AbstractMethodDecl:A2 SEMI {: RESULT=new AbstractClassMethodDeclList_abstract(A1, A2); RESULT.setLine(A1left); :}
+								|  (AbstractClassMethodDeclList_e) {: RESULT=new AbstractClassMethodDeclList_e(); :} /*epsilon*/
+								;
+								
+AbstractMethodDecl ::= (AbstractMethodDecl) ABSTRACT AbstractMethodRetName:A1 LEFT_ROUND_BRACKET FormParsList:F2 RIGHT_ROUND_BRACKET {: RESULT=new AbstractMethodDecl(A1, F2); RESULT.setLine(A1left); :};
+
+MethodDecl ::= (MethodDecl) MethodRetName:M1 LEFT_ROUND_BRACKET FormParsList:F2 RIGHT_ROUND_BRACKET AttributeList:A3 LEFT_CURLY_BRACKET StatementList:S4 RIGHT_CURLY_BRACKET {: RESULT=new MethodDecl(M1, F2, A3, S4); RESULT.setLine(M1left); :};
+
+MethodRetName ::= (MethodRetName_void) VOID IDENT:I1 {: RESULT=new MethodRetName_void(I1); RESULT.setLine(I1left); :}
+					| (MethodRetName_type) Type:T1 IDENT:I2 {: RESULT=new MethodRetName_type(T1, I2); RESULT.setLine(T1left); :}
+					;
+
+AbstractMethodRetName ::= (AbstractMethodRetName_void) VOID IDENT:I1 {: RESULT=new AbstractMethodRetName_void(I1); RESULT.setLine(I1left); :}
+							| (AbstractMethodRetName_type) Type:T1 IDENT:I2 {: RESULT=new AbstractMethodRetName_type(T1, I2); RESULT.setLine(T1left); :}
+							;
+
+FormParsList ::= (FormParsList_form) FormPars:F1 {: RESULT=new FormParsList_form(F1); RESULT.setLine(F1left); :}
+				| (FormParsList_e) {: RESULT=new FormParsList_e(); :} /*epsilon*/
+				;
+				
+FormPars ::= (FormPars) FormParsDecl:F1 FormParsDeclMore:F2 {: RESULT=new FormPars(F1, F2); RESULT.setLine(F1left); :};
+
+FormParsDecl ::= (FormParsDecl_array) Type:T1 IDENT:I2 LEFT_SQUARE_BRACKET RIGHT_SQUARE_BRACKET {: RESULT=new FormParsDecl_array(T1, I2); RESULT.setLine(T1left); :}
+				| (FormParsDecl_notarray) Type:T1 IDENT:I2 {: RESULT=new FormParsDecl_notarray(T1, I2); RESULT.setLine(T1left); :}
+				;
+				
+FormParsDeclMore ::= (FormParsDeclMore_comma) COMMA FormParsDecl:F1 FormParsDeclMore:F2 {: RESULT=new FormParsDeclMore_comma(F1, F2); RESULT.setLine(F1left); :}
+						| (FormParsDeclMore_e) {: RESULT=new FormParsDeclMore_e(); :} /*epsilon*/
+						;
+
+Type ::= (Type) IDENT:I1 {: RESULT=new Type(I1); RESULT.setLine(I1left); :};
+
+StatementList ::= (StatementList_st) StatementList:S1 Statement:S2 {: RESULT=new StatementList_st(S1, S2); RESULT.setLine(S1left); :}
+					| (StatementList_e) {: RESULT=new StatementList_e(); :} /*epsilon*/
+					;
+
+Statement ::= (Statement_designator) DesignatorStatement:D1 SEMI {: RESULT=new Statement_designator(D1); RESULT.setLine(D1left); :}
+				| (Statement_if) IF LEFT_ROUND_BRACKET ConditionStart:C1 Condition:C2 RIGHT_ROUND_BRACKET IfMarker:I3 Statement:S4 {: RESULT=new Statement_if(C1, C2, I3, S4); RESULT.setLine(C1left); :}
+				| (Statement_else) IF LEFT_ROUND_BRACKET ConditionStart:C1 Condition:C2 RIGHT_ROUND_BRACKET IfMarker:I3 Statement:S4 ELSE ElseMarker:E5 Statement:S6 {: RESULT=new Statement_else(C1, C2, I3, S4, E5, S6); RESULT.setLine(C1left); :}
+				| (Statement_break) BREAK SEMI {: RESULT=new Statement_break(); :}
+				| (Statement_continue) CONTINUE SEMI {: RESULT=new Statement_continue(); :}
+				| (Statement_return) RETURN ExprOptional:E1 SEMI {: RESULT=new Statement_return(E1); RESULT.setLine(E1left); :}
+				| (Statement_read) READ LEFT_ROUND_BRACKET Designator:D1 RIGHT_ROUND_BRACKET SEMI {: RESULT=new Statement_read(D1); RESULT.setLine(D1left); :}
+				| (Statement_print) PRINT LEFT_ROUND_BRACKET Expr:E1 PrintParam:P2 RIGHT_ROUND_BRACKET SEMI {: RESULT=new Statement_print(E1, P2); RESULT.setLine(E1left); :}
+				| (Statement_switch) SwitchStart:S1 SWITCH LEFT_ROUND_BRACKET Expr:E2 RIGHT_ROUND_BRACKET LEFT_CURLY_BRACKET CaseList:C3 DefaultOptional:D4 RIGHT_CURLY_BRACKET {: RESULT=new Statement_switch(S1, E2, C3, D4); RESULT.setLine(S1left); :}
+				| (Statement_for) FOR LEFT_ROUND_BRACKET DesignatorStatementOptional:D1 SEMI ForCondStart:F2 ConditionOptional:C3 ForCondEnd:F4 SEMI ForUpdateStart:F5 DesignatorStatementOptional:D6 ForUpdateEnd:F7 RIGHT_ROUND_BRACKET Statement:S8 {: RESULT=new Statement_for(D1, F2, C3, F4, F5, D6, F7, S8); RESULT.setLine(D1left); :}
+				| (Statement_statement) LEFT_CURLY_BRACKET StatementList:S1 RIGHT_CURLY_BRACKET {: RESULT=new Statement_statement(S1); RESULT.setLine(S1left); :}
+				| (Statement_foreach) FOR LEFT_ROUND_BRACKET Designator:D1 ForEachSep:F2 COLON Designator:D3 ForEachBody:F4 RIGHT_ROUND_BRACKET Statement:S5 {: RESULT=new Statement_foreach(D1, F2, D3, F4, S5); RESULT.setLine(D1left); :}
+				| (Statement_while) WHILE LEFT_ROUND_BRACKET WhileCondStart:W1 ConditionStart:C2 Condition:C3 RIGHT_ROUND_BRACKET IfMarker:I4 Statement:S5 {: RESULT=new Statement_while(W1, C2, C3, I4, S5); RESULT.setLine(W1left); :}
+				;
+
+WhileCondStart ::= (WhileCondStart) {: RESULT=new WhileCondStart(); :} /*epsilon*/;
+
+SwitchStart ::= (SwitchStart) {: RESULT=new SwitchStart(); :} /*epsilon*/;
+
+ConditionStart ::= (ConditionStart) {: RESULT=new ConditionStart(); :} /*epsilon*/;
+
+IfMarker ::= (IfMarker) {: RESULT=new IfMarker(); :} /*epsilon*/;
+
+ElseMarker ::= (ElseMarker) {: RESULT=new ElseMarker(); :} /*epsilon*/;
+
+ForCondStart ::= (ForCondStart) {: RESULT=new ForCondStart(); :} /*epsilon*/;
+
+ForCondEnd ::= (ForCondEnd) {: RESULT=new ForCondEnd(); :} /*epsilon*/;
+
+ForUpdateStart ::= (ForUpdateStart) {: RESULT=new ForUpdateStart(); :} /*epsilon*/;
+
+ForUpdateEnd ::= (ForUpdateEnd) {: RESULT=new ForUpdateEnd(); :} /*epsilon*/;
+
+ForEachSep ::= (ForEachSep) {: RESULT=new ForEachSep(); :} /*epsilon*/;
+
+ForEachBody ::= (ForEachBody) {: RESULT=new ForEachBody(); :} /*epsilon*/;
+
+ExprOptional ::= (ExprOptional_expr) Expr:E1 {: RESULT=new ExprOptional_expr(E1); RESULT.setLine(E1left); :}
+				| (ExprOptional_e) {: RESULT=new ExprOptional_e(); :} /*epsilon*/
+				;
+
+PrintParam ::= (PrintParam_comma) COMMA NUMBER:N1 {: RESULT=new PrintParam_comma(N1); RESULT.setLine(N1left); :}
+				| (PrintParam_e) {: RESULT=new PrintParam_e(); :} /*epsilon*/
+				;
+
+DefaultOptional ::= (DefaultOptional_branch) DefaultStart:D1 DEFAULT COLON StatementList:S2 {: RESULT=new DefaultOptional_branch(D1, S2); RESULT.setLine(D1left); :}
+					| (DefaultOptional_e) {: RESULT=new DefaultOptional_e(); :} /*epsilon*/
+					;
+
+DefaultStart ::= (DefaultStart) {: RESULT=new DefaultStart(); :} /*epsilon*/;
+
+CaseList ::= (CaseList_case) CaseList:C1 CaseDecl:C2 {: RESULT=new CaseList_case(C1, C2); RESULT.setLine(C1left); :}
+			| (CaseList_e) {: RESULT=new CaseList_e(); :} /*epsilon*/
+			;
+
+CaseDecl ::= (CaseDecl) CASE CaseLabel:C1 COLON StatementList:S2 {: RESULT=new CaseDecl(C1, S2); RESULT.setLine(C1left); :};
+
+CaseLabel ::= (CaseLabel) NUMBER:N1 {: RESULT=new CaseLabel(N1); RESULT.setLine(N1left); :};
+
+CaseBodyStart ::= (CaseBodyStart) {: RESULT=new CaseBodyStart(); :} /*epsilon*/;
+
+DesignatorStatementOptional ::= (DesignatorStatementOptional_desstmt) DesignatorStatement:D1 {: RESULT=new DesignatorStatementOptional_desstmt(D1); RESULT.setLine(D1left); :}
+								| (DesignatorStatementOptional_e) {: RESULT=new DesignatorStatementOptional_e(); :} /*epsilon*/
+								;
+
+ConditionOptional ::= (ConditionOptional_cond) Condition:C1 {: RESULT=new ConditionOptional_cond(C1); RESULT.setLine(C1left); :}
+						| (ConditionOptional_e) {: RESULT=new ConditionOptional_e(); :} /*epsilon*/
+						;
+
+DesignatorStatement ::= (DesignatorStatement_assign) Designator:D1 ASSIGN Expr:E2 {: RESULT=new DesignatorStatement_assign(D1, E2); RESULT.setLine(D1left); :}
+							| (DesignatorStatement_act) Designator:D1 LEFT_ROUND_BRACKET ActPars:A2 RIGHT_ROUND_BRACKET {: RESULT=new DesignatorStatement_act(D1, A2); RESULT.setLine(D1left); :}
+							| (DesignatorStatement_brackets) Designator:D1 LEFT_ROUND_BRACKET RIGHT_ROUND_BRACKET {: RESULT=new DesignatorStatement_brackets(D1); RESULT.setLine(D1left); :}
+							| (DesignatorStatement_inc) Designator:D1 INC {: RESULT=new DesignatorStatement_inc(D1); RESULT.setLine(D1left); :}
+							| (DesignatorStatement_dec) Designator:D1 DEC {: RESULT=new DesignatorStatement_dec(D1); RESULT.setLine(D1left); :}
+							;
+
+ActPars ::= (ActPars) ActParsBegin:A1 ActPar:A2 ActParsMore:A3 {: RESULT=new ActPars(A1, A2, A3); RESULT.setLine(A1left); :};
+
+ActParsBegin ::= (ActParsBegin) {: RESULT=new ActParsBegin(); :}/*epsilon*/;
+
+ActParsMore ::= (ActParsMore_comma) COMMA ActPar:A1 ActParsMore:A2 {: RESULT=new ActParsMore_comma(A1, A2); RESULT.setLine(A1left); :}
+				| (ActParsMore_e) {: RESULT=new ActParsMore_e(); :} /*epsilon*/
+				;
+
+ActPar ::= (ActPar) Expr:E1 {: RESULT=new ActPar(E1); RESULT.setLine(E1left); :};
+
+Condition ::= (Condition_or) Condition:C1 OrMarker:O2 CondTerm:C3 {: RESULT=new Condition_or(C1, O2, C3); RESULT.setLine(C1left); :}
+				|(Condition_single) CondTerm:C1 {: RESULT=new Condition_single(C1); RESULT.setLine(C1left); :}
+				;
+
+OrMarker ::= (OrMarker) OR {: RESULT=new OrMarker(); :};
+
+CondTerm ::= (CondTerm_and) CondTerm:C1 AND CondFact:C2 {: RESULT=new CondTerm_and(C1, C2); RESULT.setLine(C1left); :}
+				| (CondTerm_single) CondFact:C1 {: RESULT=new CondTerm_single(C1); RESULT.setLine(C1left); :}
+				;
+
+CondFact ::= (CondFact_relop) Aexpr:A1 Relop:R2 Aexpr:A3 {: RESULT=new CondFact_relop(A1, R2, A3); RESULT.setLine(A1left); :}
+			|
+			(CondFact_expr) Aexpr:A1 {: RESULT=new CondFact_expr(A1); RESULT.setLine(A1left); :}
+			;
+
+Expr ::= (Expr_op) Aexpr:A1 {: RESULT=new Expr_op(A1); RESULT.setLine(A1left); :}
+			|(Expr_cond) Condition:C1 QMARK StartExprOne:S2 Expr:E3 COLON StartExprTwo:S4 Expr:E5 {: RESULT=new Expr_cond(C1, S2, E3, S4, E5); RESULT.setLine(C1left); :}
+			;
+
+StartExprOne ::= (StartExprOne) {: RESULT=new StartExprOne(); :} /*epsilon*/;
+
+StartExprTwo ::= (StartExprTwo) {: RESULT=new StartExprTwo(); :} /*epsilon*/;
+
+TermMore ::= (TermMore_op) TermMore:T1 Addop:A2 Term:T3 {: RESULT=new TermMore_op(T1, A2, T3); RESULT.setLine(T1left); :}
+				|(TermMore_e) {: RESULT=new TermMore_e(); :} /*epsilon*/
+				;
+
+Aexpr ::= (Aexpr) Term:T1 TermMore:T2 {: RESULT=new Aexpr(T1, T2); RESULT.setLine(T1left); :};
+
+Sign ::= (Sign_neg) MINUS {: RESULT=new Sign_neg(); :}
+			| (Sign_pos) {: RESULT=new Sign_pos(); :} /*epsilon*/
+			;
+
+Term ::= (Term_op) Term:T1 Mulop:M2 SignedFactor:S3 {: RESULT=new Term_op(T1, M2, S3); RESULT.setLine(T1left); :}
+		| (Term_single) SignedFactor:S1 {: RESULT=new Term_single(S1); RESULT.setLine(S1left); :}
+		;
+		
+SignedFactor ::= (SignedFactor) Sign:S1 Factor:F2 {: RESULT=new SignedFactor(S1, F2); RESULT.setLine(S1left); :};
+
+Factor ::= (Factor_d) Designator:D1 {: RESULT=new Factor_d(D1); RESULT.setLine(D1left); :}
+			| (Factor_brackets) Designator:D1 LEFT_ROUND_BRACKET RIGHT_ROUND_BRACKET {: RESULT=new Factor_brackets(D1); RESULT.setLine(D1left); :}
+			| (Factor_act) Designator:D1 LEFT_ROUND_BRACKET ActPars:A2 RIGHT_ROUND_BRACKET {: RESULT=new Factor_act(D1, A2); RESULT.setLine(D1left); :}
+			| (Factor_num) NUMBER:N1 {: RESULT=new Factor_num(N1); RESULT.setLine(N1left); :}
+			| (Factor_char) CHARACTER:C1 {: RESULT=new Factor_char(C1); RESULT.setLine(C1left); :}
+			| (Factor_bool) BOOL:B1 {: RESULT=new Factor_bool(B1); RESULT.setLine(B1left); :}
+			| (Factor_new) NEW Type:T1 {: RESULT=new Factor_new(T1); RESULT.setLine(T1left); :}
+			| (Factor_newexpr) NEW Type:T1 LEFT_SQUARE_BRACKET Expr:E2 RIGHT_SQUARE_BRACKET {: RESULT=new Factor_newexpr(T1, E2); RESULT.setLine(T1left); :}
+			| (Factor_expr) LEFT_ROUND_BRACKET Expr:E1 RIGHT_ROUND_BRACKET {: RESULT=new Factor_expr(E1); RESULT.setLine(E1left); :}
+			| (Factor_unary_arr) MUL Designator:D1 {: RESULT=new Factor_unary_arr(D1); RESULT.setLine(D1left); :}
+			;
+
+Designator ::= (Designator_name) DesignatorName:D1 {: RESULT=new Designator_name(D1); RESULT.setLine(D1left); :}
+             | (Designator_ident) Designator:D1 PINT IDENT:I2 {: RESULT=new Designator_ident(D1, I2); RESULT.setLine(D1left); :}
+             | (Designator_length) Designator:D1 PINT LENGTH {: RESULT=new Designator_length(D1); RESULT.setLine(D1left); :}
+             | (Designator_array) Designator:D1 LEFT_SQUARE_BRACKET Expr:E2 RIGHT_SQUARE_BRACKET {: RESULT=new Designator_array(D1, E2); RESULT.setLine(D1left); :}
+             | (Designator_super) SUPER PINT IDENT:I1 {: RESULT=new Designator_super(I1); RESULT.setLine(I1left); :}
+             ;
+
+DesignatorName ::= (DesignatorName) IDENT:I1 {: RESULT=new DesignatorName(I1); RESULT.setLine(I1left); :};
+						
+Relop ::= (Relop_eq) EQUAL {: RESULT=new Relop_eq(); :}
+			| (Relop_neq) NOT_EQUAL {: RESULT=new Relop_neq(); :}
+			| (Relop_gr) GREATER {: RESULT=new Relop_gr(); :}
+			| (Relop_greq) GREATER_EQUAL {: RESULT=new Relop_greq(); :}
+			| (Relop_ls) LESS {: RESULT=new Relop_ls(); :}
+			| (Relop_lseq) LESS_EQUAL {: RESULT=new Relop_lseq(); :}
+			;
+
+Addop ::= (Addop_plus) PLUS {: RESULT=new Addop_plus(); :}
+			| (Addop_minus) MINUS {: RESULT=new Addop_minus(); :}
+			;
+
+Mulop ::= (Mulop_mul) MUL {: RESULT=new Mulop_mul(); :}
+			| (Mulop_div) DIV {: RESULT=new Mulop_div(); :}
+			| (Mulop_mod) MOD {: RESULT=new Mulop_mod(); :}
+			;
